@@ -1,0 +1,361 @@
+            html2canvas(els.area, { useCORS: true, scale: 2 }).then(canvas => {
+ <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark Creative Studio ⚡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Reem+Kufi:wght@700&family=Lalezar&family=El+Messiri:wght@700&family=Pacifico&family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --accent: #f59e0b;
+        }
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background: linear-gradient(135deg, #050a18 0%, #1e1b4b 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            aspect-ratio: 1/1;
+            background: #111827;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 4px solid rgba(255, 255, 255, 0.1);
+        }
+        #bg-img { width: 100%; height: 100%; object-fit: cover; display: none; transition: filter 0.3s ease; }
+        
+        .draggable-item {
+            position: absolute;
+            cursor: move;
+            user-select: none;
+            touch-action: none;
+            transition: transform 0.1s linear;
+        }
+        
+        #text-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* أنماط الخطوط الملونة */
+        .color-rainbow {
+            background: linear-gradient(to right, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .color-sunset {
+            background: linear-gradient(to right, #f97316, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .color-ocean {
+            background: linear-gradient(to right, #06b6d4, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* تحريك النص واهتزازه */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px) rotate(-1deg); }
+            75% { transform: translateX(5px) rotate(1deg); }
+        }
+        .animate-shake { animation: shake 0.5s infinite ease-in-out; }
+
+        @keyframes bounce-soft {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .animate-bounce-soft { animation: bounce-soft 2s infinite ease-in-out; }
+
+        @keyframes pulse-grow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        .animate-pulse-grow { animation: pulse-grow 1.5s infinite ease-in-out; }
+
+        /* التبويبات */
+        .tab-btn { padding: 8px 12px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; transition: 0.3s; white-space: nowrap; }
+        .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
+        .tab-content { display: none; animation: fadeIn 0.4s; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .sticker { font-size: 50px; line-height: 1; z-index: 5; }
+
+        .file-upload-wrapper {
+            background: linear-gradient(45deg, #6366f122, #a855f722);
+            border: 2px dashed #6366f1;
+            transition: 0.3s;
+        }
+        .file-upload-wrapper:hover { background: linear-gradient(45deg, #6366f144, #a855f744); }
+
+        .filter-btn {
+            border: 1px solid #e2e8f0;
+            padding: 4px;
+            border-radius: 8px;
+            font-size: 10px;
+            transition: 0.2s;
+        }
+        .filter-btn:hover { background: #eef2ff; border-color: var(--primary); }
+    </style>
+</head>
+<body class="p-4 flex flex-col items-center">
+
+    <header class="text-center mb-6">
+        <h1 class="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400">Spark Creative Studio</h1>
+        <p class="text-gray-400 text-sm">صمم دروسك السحرية واحتفل مع طلابك ✨</p>
+    </header>
+
+    <!-- منطقة العرض -->
+    <div class="canvas-container mb-6" id="capture-area">
+        <div id="drop-zone" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6">
+            <div class="w-16 h-16 bg-indigo-500/20 rounded-full flex items-center justify-center mb-3">
+                <span class="text-3xl">🖼️</span>
+            </div>
+            <p class="text-gray-400 font-bold">اسحب صورتك هنا</p>
+        </div>
+        <img id="bg-img" src="" alt="Background">
+        
+        <!-- الحاوية النصية -->
+        <div id="text-group" class="draggable-item hidden" style="top: 40%; left: 50%; transform: translate(-50%, -50%);">
+            <div id="ar-text" class="text-4xl font-bold" style="font-family: 'El Messiri'; color: #fff;">نص عربي سحري</div>
+            <div id="en-text" class="text-2xl" style="font-family: 'Pacifico'; color: #fbbf24;">Magic English Text</div>
+        </div>
+
+        <!-- حاوية الملصقات -->
+        <div id="sticker-container"></div>
+    </div>
+
+    <!-- لوحة التحكم -->
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 text-gray-800 shadow-2xl space-y-4">
+        
+        <!-- اختيار الصورة -->
+        <div class="file-upload-wrapper rounded-2xl p-3 text-center cursor-pointer relative">
+            <input type="file" id="upload-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer">
+            <span class="text-indigo-600 font-bold text-sm">📁 ارفع صورة الدرس</span>
+        </div>
+
+        <!-- التبويبات المتعددة -->
+        <div class="flex bg-gray-100 p-1 rounded-xl gap-1 overflow-x-auto scrollbar-hide">
+            <button class="tab-btn active" onclick="openTab(event, 'text-tab')">النص</button>
+            <button class="tab-btn" onclick="openTab(event, 'font-tab')">الخطوط</button>
+            <button class="tab-btn" onclick="openTab(event, 'color-tab')">الألوان</button>
+            <button class="tab-btn" onclick="openTab(event, 'effect-tab')">مؤثرات الصورة</button>
+            <button class="tab-btn" onclick="openTab(event, 'anim-tab')">الحركة</button>
+            <button class="tab-btn" onclick="openTab(event, 'sticker-tab')">ملصقات</button>
+            <button class="tab-btn bg-yellow-100 text-yellow-700" onclick="celebrate()">✨ احتفال</button>
+            <button class="tab-btn bg-indigo-100 text-indigo-700" onclick="openTab(event, 'export-tab')">تصدير</button>
+        </div>
+
+        <!-- محتوى التبويبات -->
+        <div id="text-tab" class="tab-content active space-y-3">
+            <input type="text" id="ar-input" placeholder="اكتب بالعربي..." class="w-full p-2 border rounded-lg text-sm">
+            <input type="text" id="en-input" placeholder="Translate to English..." class="w-full p-2 border rounded-lg text-sm">
+            <input type="range" id="font-size" min="20" max="120" value="40" class="w-full">
+        </div>
+
+        <div id="font-tab" class="tab-content">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="setFont('El Messiri')" class="p-2 border rounded-lg text-xs hover:bg-indigo-50">انسيابي</button>
+                <button onclick="setFont('Lalezar')" class="p-2 border rounded-lg text-xs hover:bg-indigo-50">كرتوني</button>
+                <button onclick="setFont('Aref Ruqaa')" class="p-2 border rounded-lg text-xs hover:bg-indigo-50">رقعة</button>
+                <button onclick="setFont('Amiri')" class="p-2 border rounded-lg text-xs hover:bg-indigo-50">خطي</button>
+            </div>
+        </div>
+
+        <div id="color-tab" class="tab-content">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="setTextColor('color-rainbow')" class="p-2 border rounded-lg text-xs bg-gradient-to-r from-red-400 to-blue-400 text-white">قوس قزح</button>
+                <button onclick="setTextColor('color-sunset')" class="p-2 border rounded-lg text-xs bg-gradient-to-r from-orange-400 to-pink-400 text-white">غروب</button>
+                <button onclick="setTextColor('color-ocean')" class="p-2 border rounded-lg text-xs bg-gradient-to-r from-cyan-400 to-blue-600 text-white">محيط</button>
+                <button onclick="setTextColor('')" class="p-2 border rounded-lg text-xs">أبيض سادة</button>
+            </div>
+        </div>
+
+        <!-- قسم مؤثرات الصورة الجديد -->
+        <div id="effect-tab" class="tab-content">
+            <label class="text-xs font-bold text-gray-400 mb-2 block">فلاتر الصورة الخلفية</label>
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="setImageFilter('none')" class="filter-btn">بدون</button>
+                <button onclick="setImageFilter('grayscale(100%)')" class="filter-btn">أبيض وأسود</button>
+                <button onclick="setImageFilter('sepia(100%)')" class="filter-btn">عتيق (Sepia)</button>
+                <button onclick="setImageFilter('brightness(150%)')" class="filter-btn">سطوع عالٍ</button>
+                <button onclick="setImageFilter('blur(5px)')" class="filter-btn">ضبابي</button>
+                <button onclick="setImageFilter('invert(100%)')" class="filter-btn">ألوان معكوسة</button>
+            </div>
+        </div>
+
+        <div id="anim-tab" class="tab-content">
+            <div class="grid grid-cols-3 gap-2">
+                <button onclick="setAnimation('animate-shake')" class="p-2 border rounded-lg text-[10px]">اهتزاز</button>
+                <button onclick="setAnimation('animate-bounce-soft')" class="p-2 border rounded-lg text-[10px]">قفز هادئ</button>
+                <button onclick="setAnimation('animate-pulse-grow')" class="p-2 border rounded-lg text-[10px]">نبض</button>
+            </div>
+        </div>
+
+        <div id="sticker-tab" class="tab-content">
+            <div class="flex flex-wrap gap-2 justify-center bg-gray-50 p-2 rounded-xl">
+                <button onclick="addSticker('✨')">✨</button>
+                <button onclick="addSticker('🎓')">🎓</button>
+                <button onclick="addSticker('🚀')">🚀</button>
+                <button onclick="addSticker('💡')">💡</button>
+                <button onclick="addSticker('⭐')">⭐</button>
+                <button onclick="addSticker('🤖')">🤖</button>
+                <button onclick="addSticker('🌈')">🌈</button>
+                <button onclick="addSticker('🎉')">🎉</button>
+            </div>
+        </div>
+
+        <div id="export-tab" class="tab-content space-y-2">
+            <button onclick="exportImage('png')" class="w-full bg-indigo-600 text-white p-3 rounded-xl font-bold flex items-center justify-between">
+                <span>حفظ التحفة الفنية PNG</span>
+                <span>📥</span>
+            </button>
+            <p id="export-status" class="text-center text-[10px] text-gray-400 hidden">جاري الحفظ...</p>
+        </div>
+
+    </div>
+
+    <script>
+        const els = {
+            upload: document.getElementById('upload-input'),
+            bg: document.getElementById('bg-img'),
+            dz: document.getElementById('drop-zone'),
+            group: document.getElementById('text-group'),
+            arText: document.getElementById('ar-text'),
+            enText: document.getElementById('en-text'),
+            arIn: document.getElementById('ar-input'),
+            enIn: document.getElementById('en-input'),
+            size: document.getElementById('font-size'),
+            area: document.getElementById('capture-area'),
+            stickers: document.getElementById('sticker-container'),
+            status: document.getElementById('export-status')
+        };
+
+        function openTab(evt, tabName) {
+            const contents = document.getElementsByClassName("tab-content");
+            for (let content of contents) content.classList.remove("active");
+            const btns = document.getElementsByClassName("tab-btn");
+            for (let btn of btns) btn.classList.remove("active");
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        function celebrate() {
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#6366f1', '#a855f7', '#f59e0b']
+            });
+        }
+
+        els.upload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    els.bg.src = ev.target.result;
+                    els.bg.style.display = 'block';
+                    els.dz.style.display = 'none';
+                    els.group.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function update() {
+            els.arText.innerText = els.arIn.value || "نص عربي سحري";
+            els.enText.innerText = els.enIn.value || "Magic English Text";
+            els.arText.style.fontSize = els.size.value + 'px';
+            els.enText.style.fontSize = (els.size.value * 0.6) + 'px';
+        }
+        [els.arIn, els.enIn, els.size].forEach(el => el.addEventListener('input', update));
+
+        function setFont(font) { els.arText.style.fontFamily = font; }
+        
+        function setTextColor(colorClass) {
+            els.arText.classList.remove('color-rainbow', 'color-sunset', 'color-ocean');
+            if (colorClass) {
+                els.arText.classList.add(colorClass);
+                els.arText.style.color = 'initial';
+            } else {
+                els.arText.style.color = '#fff';
+            }
+        }
+
+        // دالة تغيير فلاتر الصورة الجديدة
+        function setImageFilter(filterValue) {
+            els.bg.style.filter = filterValue;
+        }
+
+        function setAnimation(animClass) {
+            els.group.classList.remove('animate-shake', 'animate-bounce-soft', 'animate-pulse-grow');
+            if (animClass) els.group.classList.add(animClass);
+        }
+
+        function addSticker(emoji) {
+            const s = document.createElement('div');
+            s.className = 'draggable-item sticker';
+            s.innerText = emoji;
+            s.style.left = '40%';
+            s.style.top = '40%';
+            els.stickers.appendChild(s);
+            makeDraggable(s);
+        }
+
+        function makeDraggable(el) {
+            let active = false, currentX, currentY, initialX, initialY, xOffset = 0, yOffset = 0;
+            const dragStart = (e) => {
+                initialX = (e.type === "touchstart" ? e.touches[0].clientX : e.clientX) - xOffset;
+                initialY = (e.type === "touchstart" ? e.touches[0].clientY : e.clientY) - yOffset;
+                if (e.target === el || el.contains(e.target)) active = true;
+            };
+            const dragEnd = () => { initialX = currentX; initialY = currentY; active = false; };
+            const drag = (e) => {
+                if (active) {
+                    e.preventDefault();
+                    currentX = (e.type === "touchmove" ? e.touches[0].clientX : e.clientX) - initialX;
+                    currentY = (e.type === "touchmove" ? e.touches[0].clientY : e.clientY) - initialY;
+                    xOffset = currentX; yOffset = currentY;
+                    el.style.transform = `translate(${currentX}px, ${currentY}px)`;
+                }
+            };
+            el.addEventListener("mousedown", dragStart);
+            el.addEventListener("touchstart", dragStart);
+            window.addEventListener("mouseup", dragEnd);
+            window.addEventListener("touchend", dragEnd);
+            window.addEventListener("mousemove", drag);
+            window.addEventListener("touchmove", drag);
+        }
+
+        makeDraggable(els.group);
+
+        function exportImage(format) {
+            els.status.classList.remove('hidden');
+            html2canvas(els.area, { useCORS: true, scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Spark-Studio-${new Date().getTime()}.${format}`;
+                link.href = canvas.toDataURL(`image/${format}`);
+                link.click();
+                els.status.classList.add('hidden');
+            });
+        }
+    </script>
+</body>
+</html>
